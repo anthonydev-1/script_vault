@@ -25,7 +25,7 @@
 | [git_to.py](devTools/gitAutomation/autoGit/git_to.py) | | Automates Git commits and pushes. |
 | [system.sh](systemAdmin/system.sh) | | Displays Linux system information, including distribution, username, hostname, CPU information, and disk usage. |
 | [node_update.py](devTools/vUpdate/node_update.py) | | Quickly adds or updates Node.js versions. |
-| [add_script.py](add_script.py) | | Automates the creation of wrapper functions for scripts using their names and file paths. |
+| [add_script.py](add_script.py) | | Creates PowerShell wrapper functions for running scripts from any directory. |
 
 **OS:** The OS column indicates the operating systems on which scripts have been tested and confirmed to work. Currently, Linux is the documented supported platform. See [Issue #1](https://github.com/migz-0day/script_vault/issues/1) for platform-related notes.
 
@@ -38,11 +38,11 @@ git clone https://github.com/migz-0day/script_vault.git
 cd script_vault
 ```
 
-### 2. Running the scripts
+## To Run
 
 There are three methods for running the scripts. **Method 3 is recommended.**
 
-#### Method 1: Run scripts manually
+### Method 1: Run scripts manually
 
 For Python scripts:
 
@@ -62,9 +62,9 @@ bash devTools/createProject/create_project.sh
 bash systemAdmin/system.sh
 ```
 
-#### Method 2: Create PowerShell wrapper functions manually
+### Method 2: Create PowerShell wrapper functions manually
 
-If you want to run Python scripts from any directory without typing their full paths, you can add wrapper functions to your PowerShell profile.
+To run Python scripts from any directory without typing their full paths, add wrapper functions to your PowerShell profile.
 
 **1. Open your PowerShell profile:**
 
@@ -76,7 +76,7 @@ notepad $PROFILE
 
 Replace `C:\path\to\script_vault` with the actual location of your cloned repository.
 
-You can also rename the commands (`newproject`, `autogit`, and `nodeupt`) to whatever you prefer.
+You can rename the commands (`newproject`, `autogit`, and `nodeupt`) to whatever you prefer.
 
 ```powershell
 function newproject {
@@ -100,9 +100,19 @@ function nodeupt {
 
 You can now use the commands from any directory.
 
-#### Method 3: Use add_script.py (Recommended)
+### Method 3: Use add_script.py (Recommended)
 
-`add_script.py` automates the wrapper-function creation process, so you don't have to manually create each function.
+`add_script.py` automates the creation of PowerShell wrapper functions, allowing you to run scripts from any directory without manually creating shortcuts.
+
+**Currently supported file types:**
+
+| Extension | Description |
+| :--- | :--- |
+| `.py` | Runs Python scripts using Python. |
+| `.ps1` | Runs PowerShell scripts using PowerShell. |
+
+> [!NOTE]
+> Batch (`.bat`, `.cmd`) and Go scripts are not currently supported correctly. Support for these file types may be added in future updates.
 
 **1. Open your PowerShell profile:**
 
@@ -110,11 +120,11 @@ You can now use the commands from any directory.
 notepad $PROFILE
 ```
 
-**2. Add a function that points to `add_script.py`:**
+**2. Add the following function:**
 
-The file is located in the root directory of `script_vault`.
+The `add_script.py` file is located in the root directory of `script_vault`.
 
-Replace the example path with your actual repository location. You can rename `addscript` to any command you prefer.
+Replace the example path with the actual location of your cloned repository. You can rename `addscript` to any command you prefer.
 
 ```powershell
 function addscript {
@@ -134,9 +144,14 @@ function addscript {
 addscript
 ```
 
-Follow the prompts and provide the requested information, such as the script name and file path.
+Follow the prompts:
 
-Below is an example of what happens when `add_script.py` is run:
+- Enter the command name you want to use.
+- Enter the full path to the script you want to automate.
+
+The program will create a wrapper function in your PowerShell profile.
+
+Below is an example of what happens when `add_script.py` is executed:
 
 ![add_script_example](./assets/add_script.png)
 
