@@ -1,74 +1,147 @@
 """
-v1.0.0
-NOTE currently this file(v1.0.0) has no changelogs or update reminders you are encouraged to check available 
-version in https://github.com/migz-0day/script_vault/add_s.py  for the available version in add_s.py
-You should also open an issue if you encouter a problem or have a request on what to be included
-go scripts won`t run
+add_script.py
+Create a PowerShell profile function for a script or executable.
+
+Supported extensions:
+    .py   Python script (requires Python on PATH)
+    .ps1  PowerShell script
+    .bat  Windows batch file
+    .cmd  Windows command file
+    .go   Go source file (requires Go on PATH)
+    .exe  Windows executable
+
+This utility edits the current user's PowerShell profile and is intended
+for Windows with PowerShell or PowerShell 7 installed.
 """
 
 import os
+import re
+import shutil
 import subprocess
-import  sys
+import sys
+from pathlib import Path
+
+
+SUPPORTED_EXTENSIONS = {".py", ".ps1", ".bat", ".cmd", ".go", ".exe"}
+COMMAND_NAME_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
+
 
 def powershell_profile_path():
-    try:
-        result=subprocess.run(["powershell", "-command", "$PROFILE"],text=True,capture_output=True,check=True)
-        return result.stdout.strip()
-    except subprocess.CalledProcessError as e:
-        print("could not get powershell $PROFILE path",e)
-        sys.exit(1)
+    """Return the current user's PowerShell profile path."""
+    commands = []
+    if shutil.which("pwsh"):
+        commands.append("pwsh")
+    if shutil.which("powershell"):
+        commands.append("powershell")
+
+    for executable in commands:
+        try:
+            result = subprocess.run(
+                [
+                    executable,
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-Command",
+                    "$PROFILE",
+                ],
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            profile = result.stdout.strip().strip('"')
+            if profile:
+                return Path(profile).expanduser()
+        except (subprocess.CalledProcessError, OSError):
+            continue
+
+    raise RuntimeError(
+        "Could not locate PowerShell. Install PowerShell or ensure "
+        "'pwsh' or 'powershell' is available on PATH."
+    )
+
+
+def powershell_quote(value):
+    """Quote a value as a PowerShell single-quoted string."""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def build_function(name, file_path):
+    """Build a PowerShell function for a supported file extension."""
+    extension = file_path.suffix.lower()
+    quoted_path = powershell_quote(file_path)
+
+    if extension not in SUPPORTED_EXTENSIONS:
+        supported = ", ".join(sorted(SUPPORTED_EXTENSIONS))
+        raise ValueError(
+            f"Unsupported file extension '{extension or '(none)'}'. "
+            f"Supported extensions: {supported}"
+        )
+
+    if extension == ".py":
+        command = f"& python {quoted_path} @args"
+    elif extension == ".ps1":
+        command = f"& {quoted_path} @args"
+    elif extension in {".bat", ".cmd"}:
+        command = f"& {quoted_path} @args"
+    elif extension == ".go":
+        command = f"& go run {quoted_path} @args"
+    else:  # .exe
+        command = f"& {quoted_path} @args"
+
+    return f"function {name} {{ {command} }}"
+
 
 def add_shortcut():
-    print("="*4,"s","="*4,"c","="*4,"r","="*4,"i","="*4,"p","="*4,"t","="*4, 
-          "="*4,"v","="*4,"a","="*4,"u","="*4,"l","="*4,"t","="*4)
-    name = input("[+] enter command name on how you wil be calling the script (e.gitscan) :").strip()
-    if not name:
-        print("[!] command cannot be empty. Aborting! ")
-        sys.exit(1)
+    print("=" * 12, "SCRIPT VAULT", "=" * 12)
 
-    file_path = input("[+] Enter full path to the script (e.g C:\\path\\to\\the\\script\\you\\want.py): ").strip()
-    file_path = file_path.strip('"').strip('"')
-    if not os.path.exists(file_path):
-        print(f"\n[!] warning file '{file_path}' does not exist!")
-        confirm = input("[?] do you still want to continue? (y/n): ").strip().lower()
-        if confirm != 'y':
-            print("[!] Aborted ")
-            sys.exit(0)
+    name = input(
+        "[+] Enter the command name you want to use (e.g. gitscan): "
+    ).strip()
 
-    exec = os.path.splitext(file_path)[1].lower()
-    if exec == ".py":
-        runner = "python"
-    elif exec == ".ps1":
-        runner = "powershell -File"
-    elif exec in [".bat",".cmd"]:
-        runner ==  go_func 
-    else:
-        runner == "python"
+    if not COMMAND_NAME_PATTERN.fullmatch(name):
+        print(
+            "[!] Invalid command name. Use a letter or underscore first, "
+            "followed by letters, numbers, underscores, or hyphens."
+        )
+        return 1
 
-    func_line = f'function {name} {{ {runner} "{file_path}" $args }}'
-    go_func = f'function {name}.exe {{"{file_path}" $args}}'
-    profile_path = powershell_profile_path()
+    raw_path = input(
+        "[+] Enter the full path to the script or executable: "
+    ).strip().strip('"').strip("'")
 
-    profile_dir = os.path.dirname(profile_path)
-    if not os.path.exists(profile_dir):
-        os.makedirs(profile_dir,exist_ok=True)
+    if not raw_path:
+        print("[!] File path cannot be empty.")
+        return 1
+
+    file_path = Path(os.path.expandvars(raw_path)).expanduser()
+
+    if not file_path.is_file():
+        print(f"[!] File not found: {file_path}")
+        return 1
+
     try:
-        if exec == "go":
-            with open(profile_path,"a",encoding="utf-8") as f:
-                f.write(f"\n{go_func}\n")
+        function_line = build_function(name, file_path.resolve())
+        profile_path = powershell_profile_path()
 
-        with open(profile_path,"a",encoding="utf-8") as f:
-            f.write(f"\n{func_line}")
-    except Exception as e:
-        print("[!] error writing to profile :",e)
-        sys.exit(1)
+        profile_path.parent.mkdir(parents=True, exist_ok=True)
+        profile_path.touch(exist_ok=True)
 
-    print("\n"+"="*15,"s-c-r-i-p-t--v-a-u-l-t"+"="*15)
-    print("[*] SUCCESS shortcut added to your powershell profile.")
-    print(f"[*] profile location: {profile_path}")
-    print(f"[*] command added: {func_line}")
-    print("+="*50)
-    print(f"To use the new coomand in current terminal run \n. $PROFILE \n or {name}\n")
+        with profile_path.open("a", encoding="utf-8", newline="\n") as profile:
+            profile.write("\n" + function_line + "\n")
+
+    except (OSError, RuntimeError, ValueError) as error:
+        print(f"[!] Could not add shortcut: {error}")
+        return 1
+
+    print("\n" + "=" * 15, "SCRIPT VAULT", "=" * 15)
+    print("[+] Shortcut added successfully.")
+    print(f"[*] PowerShell profile: {profile_path}")
+    print(f"[*] Command added: {function_line}")
+    print("\nReload your profile in the current PowerShell session:")
+    print("    . $PROFILE")
+    print(f"Then run: {name}")
+    return 0
+
 
 if __name__ == "__main__":
-    add_shortcut()
+    raise SystemExit(add_shortcut())
