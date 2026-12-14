@@ -3,12 +3,13 @@
 **A collection of useful scripts, tools, and automation utilities.**
 
 > [!NOTE]
-> The current script directory is `devTools/`. This is the maintained directory that receives updates.
+> The maintained script directory is `devTools/`. Use this directory when browsing, running, or contributing scripts.
 >
-> The repository also contains a legacy `developerTools/` directory. It may contain outdated scripts. The corresponding scripts are available in `devTools/`, so use `devTools/` whenever possible.
+> The repository also contains a legacy `developerTools/` directory. Its contents may be outdated; equivalent maintained scripts are in `devTools/`.
 
-- The repository currently includes 6 scripts: 4 Python scripts and 2 Bash scripts.
-- Visit [CHANGELOG.md](changelog.md) to see what's new.
+The repository currently documents six scripts: four Python scripts and two Bash scripts. The languages represented in the repository also include Go.
+
+See [CHANGELOG.md](changelog.md) for updates.
 
 ## Languages
 
@@ -20,27 +21,29 @@
 
 | Script file | OS | Use |
 | :--- | :---: | :--- |
-| [create_project.py](devTools/createProject/create_project.py) | | Creates folders and files for a selected programming language based on the file extension. Supports modules, packages, and crates. |
-| [create_project.sh](devTools/createProject/create_project.sh) | | Performs the same function as `create_project.py`. |
+| [create_project.py](devTools/createProject/create_project.py) | | Creates project folders and starter files for supported languages and extensions, including relevant modules, packages, or crates. |
+| [create_project.sh](devTools/createProject/create_project.sh) | | Shell implementation of the project creator. |
 | [git_to.py](devTools/gitAutomation/autoGit/git_to.py) | | Automates Git commits and pushes. |
-| [system.sh](systemAdmin/system.sh) | | Displays Linux system information, including distribution, username, hostname, CPU information, and disk usage. |
-| [node_update.py](devTools/vUpdate/node_update.py) | | Quickly adds or updates Node.js versions. |
-| [add_script.py](add_script.py) | | Creates PowerShell wrapper functions for running scripts from any directory. |
+| [system.sh](systemAdmin/system.sh) | | Displays Linux distribution, user, hostname, CPU, and disk information. |
+| [node_update.py](devTools/vUpdate/node_update.py) | | Helps add or update Node.js versions. |
+| [add_script.py](add_script.py) | Windows / PowerShell | Adds a PowerShell function for launching a script from any directory. |
 
-**OS:** The OS column indicates the operating systems on which scripts have been tested and confirmed to work. Currently, Linux is the documented supported platform. See [Issue #1](https://github.com/migz-0day/script_vault/issues/1) for platform-related notes.
+**OS:** The OS column indicates where a script has been tested. Linux is the currently documented platform for the Bash and development utilities. `add_script.py` is intended for Windows with PowerShell. See [Issue #1](https://github.com/migz-0day/script_vault/issues/1) for platform-related notes.
 
 ## Getting Started
 
 ### 1. Clone the repository
+
+To clone the original project:
 
 ```bash
 git clone https://github.com/migz-0day/script_vault.git
 cd script_vault
 ```
 
-## To Run
+If you want to work on your own fork, clone your fork's URL instead.
 
-There are three methods for running the scripts. **Method 3 is recommended.**
+## Running the Scripts
 
 ### Method 1: Run scripts manually
 
@@ -48,9 +51,7 @@ For Python scripts:
 
 ```bash
 python devTools/createProject/create_project.py
-
 python devTools/gitAutomation/autoGit/git_to.py
-
 python devTools/vUpdate/node_update.py
 ```
 
@@ -58,13 +59,12 @@ For Bash scripts:
 
 ```bash
 bash devTools/createProject/create_project.sh
-
 bash systemAdmin/system.sh
 ```
 
 ### Method 2: Create PowerShell wrapper functions manually
 
-To run Python scripts from any directory without typing their full paths, add wrapper functions to your PowerShell profile.
+On Windows, you can add wrapper functions to your PowerShell profile to run Python scripts from any directory.
 
 **1. Open your PowerShell profile:**
 
@@ -72,47 +72,44 @@ To run Python scripts from any directory without typing their full paths, add wr
 notepad $PROFILE
 ```
 
-**2. Add the following functions:**
-
-Replace `C:\path\to\script_vault` with the actual location of your cloned repository.
-
-You can rename the commands (`newproject`, `autogit`, and `nodeupt`) to whatever you prefer.
+**2. Add the functions below.** Replace `C:\\path\\to\\script_vault` with the actual location of your cloned repository. You can rename the commands to whatever you prefer.
 
 ```powershell
 function newproject {
-    python "C:\path\to\script_vault\devTools\createProject\create_project.py" @args
+    & python "C:\\path\\to\\script_vault\\devTools\\createProject\\create_project.py" @args
 }
 
 function autogit {
-    python "C:\path\to\script_vault\devTools\gitAutomation\autoGit\git_to.py" @args
+    & python "C:\\path\\to\\script_vault\\devTools\\gitAutomation\\autoGit\\git_to.py" @args
 }
 
 function nodeupt {
-    python "C:\path\to\script_vault\devTools\vUpdate\node_update.py" @args
+    & python "C:\\path\\to\\script_vault\\devTools\\vUpdate\\node_update.py" @args
 }
 ```
 
-**3. Save the file and reload your PowerShell profile:**
+**3. Save the file and reload your profile:**
 
 ```powershell
 . $PROFILE
 ```
 
-You can now use the commands from any directory.
+### Method 3: Use add_script.py (Recommended for PowerShell users)
 
-### Method 3: Use add_script.py (Recommended)
+`add_script.py` creates a PowerShell function for a script or executable. After adding the function, you can run the selected file from any directory using the command name you chose.
 
-`add_script.py` automates the creation of PowerShell wrapper functions, allowing you to run scripts from any directory without manually creating shortcuts.
+**Supported file types:**
 
-**Currently supported file types:**
-
-| Extension | Description |
-| :--- | :--- |
-| `.py` | Runs Python scripts using Python. |
-| `.ps1` | Runs PowerShell scripts using PowerShell. |
+| Extension | How it is launched | Requirement |
+| :--- | :--- | :--- |
+| `.py` | Python | Python available on PATH |
+| `.ps1` | PowerShell | PowerShell |
+| `.bat`, `.cmd` | Windows command processor | Windows |
+| `.go` | `go run` | Go available on PATH |
+| `.exe` | Direct execution | Windows executable |
 
 > [!NOTE]
-> Batch (`.bat`, `.cmd`) and Go scripts are not currently supported correctly. Support for these file types may be added in future updates.
+> This utility edits your PowerShell profile and is intended for Windows. It does not install the runtimes listed above. Make sure the relevant runtime is installed and available on PATH. Go source files are run with `go run`; compiled executables use the `.exe` extension.
 
 **1. Open your PowerShell profile:**
 
@@ -120,19 +117,17 @@ You can now use the commands from any directory.
 notepad $PROFILE
 ```
 
-**2. Add the following function:**
+**2. Add a function pointing to `add_script.py`:**
 
-The `add_script.py` file is located in the root directory of `script_vault`.
-
-Replace the example path with the actual location of your cloned repository. You can rename `addscript` to any command you prefer.
+The file is in the root of `script_vault`. Replace the example path with your actual repository location. You can rename `addscript` if you prefer another command.
 
 ```powershell
 function addscript {
-    python "C:\path\to\script_vault\add_script.py" @args
+    & python "C:\\path\\to\\script_vault\\add_script.py" @args
 }
 ```
 
-**3. Save the file and reload your PowerShell profile:**
+**3. Save the file and reload your profile:**
 
 ```powershell
 . $PROFILE
@@ -144,54 +139,52 @@ function addscript {
 addscript
 ```
 
-Follow the prompts:
+Follow the prompts to enter:
+- The command name you want to use.
+- The full path to the script or executable.
 
-- Enter the command name you want to use.
-- Enter the full path to the script you want to automate.
+The utility validates the command name and file extension, then appends the wrapper function to your PowerShell profile.
 
-The program will create a wrapper function in your PowerShell profile.
-
-Below is an example of what happens when `add_script.py` is executed:
+Example output:
 
 ![add_script_example](./assets/add_script.png)
 
 ## Contributing
 
-Contributions are welcome!
-
-You can contribute by:
+Contributions are welcome! You can contribute by:
 
 - Submitting a new script.
 - Fixing bugs.
-- Adding or correcting documentation and usage examples.
+- Improving documentation or usage examples.
 - Writing tests.
 - Suggesting new tools or categories.
 
 ## Before Submitting a Contribution
 
-1. Check whether a similar script already exists. If it uses a different language (Go, PowerShell, etc.), it may still be acceptable.
+1. Check whether a similar script already exists. A different language implementation may still be useful.
 2. Place your script in the appropriate category, if one exists.
 3. Include a clear description and usage instructions.
 4. Document dependencies and supported platforms.
-5. Test your script and remove secrets or personal information.
+5. Test your changes and remove secrets or personal information.
 6. Read [CONTRIBUTING.md](CONTRIBUTING.md) for more details.
 
 ## Security
 
-Scripts in this repository may affect files, systems, networks, or other resources depending on their functionality.
+Scripts in this repository may affect files, systems, networks, or other resources.
 
 - Review code before executing it.
-- Use security tools on systems you own.
-- Contributors should explain any potentially destructive actions.
+- Use scripts only on systems and resources you own or are authorized to manage.
+- Explain potentially destructive actions clearly.
+- Review any script before adding it to your PowerShell profile.
 
 ## Script Documentation
 
 Each script should include enough information for others to understand and use it.
 
-**Documentation should state:**
+Documentation should state:
 
 - Purpose.
-- Requirements and dependencies, if any.
+- Requirements and dependencies.
 - Supported operating systems.
 - Usage and examples.
 - Configuration.
